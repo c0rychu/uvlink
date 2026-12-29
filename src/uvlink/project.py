@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -217,7 +218,15 @@ class Projects(list[Project]):
 
         self.base_path = Path(base_path)
         for file in self.base_path.glob("*/project.json"):
-            self.append(Project.from_json(file))
+            try:
+                self.append(Project.from_json(file))
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                # One unreadable or invalid project.json must not prevent
+                # listing or cleaning up the other cached projects.
+                print(
+                    f"Skipping broken project metadata {file.as_posix()}: {exc}",
+                    file=sys.stderr,
+                )
 
         self.sort(key=lambda p: (p.project_dir.as_posix(), p.venv_type))
 
